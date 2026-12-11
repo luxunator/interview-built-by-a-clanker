@@ -20,6 +20,10 @@ function verifyPassword(password: string, stored: string): boolean {
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
+function normaliseEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
 export async function authRoutes(app: FastifyInstance) {
   app.post("/auth/register", async (request, reply) => {
     const parsed = registerSchema.safeParse(request.body);
@@ -27,7 +31,8 @@ export async function authRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: parsed.error.flatten() });
     }
 
-    const { username, email, password } = parsed.data;
+    const { username, password } = parsed.data;
+    const email = normaliseEmail(parsed.data.email);
 
     if (db.users.getByEmail(email)) {
       return reply.status(409).send({ error: "Email already registered" });
@@ -56,7 +61,8 @@ export async function authRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: parsed.error.flatten() });
     }
 
-    const { email, password } = parsed.data;
+    const { password } = parsed.data;
+    const email = normaliseEmail(parsed.data.email);
     const user = db.users.getByEmail(email);
 
     if (!user || !verifyPassword(password, user.passwordHash)) {
