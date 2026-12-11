@@ -13,7 +13,7 @@ export const Route = createFileRoute("/favorites")({
 function FavoritesPage() {
   const { user } = useAuth();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["favorites"],
     queryFn: () => api.get<{ favorites: Persona[] }>("/favorites"),
     enabled: !!user,
@@ -56,11 +56,32 @@ function FavoritesPage() {
     );
   }
 
+  if (isError) {
+    return (
+      <div role="alert" className="text-center py-16">
+        <p className="text-red-600 mb-4">Couldn't load your favorites. Please try again.</p>
+        <button
+          onClick={() => refetch()}
+          className="text-indigo-600 hover:text-indigo-700 font-medium"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
   const favorites = data?.favorites ?? [];
 
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-8">Your Favorites</h1>
+
+      {removeFavorite.isError && (
+        <p role="alert" className="mb-4 text-red-600 text-sm">
+          {removeFavorite.error?.message ||
+            "Could not remove favorite. Please try again."}
+        </p>
+      )}
 
       {favorites.length === 0 ? (
         <div className="text-center py-16">

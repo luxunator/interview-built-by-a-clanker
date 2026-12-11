@@ -10,15 +10,18 @@ export const cartItemSchema = z.object({
 
 export type CartItem = z.infer<typeof cartItemSchema>;
 
+export const MAX_CART_QUANTITY = 99;
+const cartQuantitySchema = z.number().int().min(1).max(MAX_CART_QUANTITY);
+
 export const addToCartSchema = z.object({
   personaId: z.string(),
-  quantity: z.number().int().min(1).default(1),
+  quantity: cartQuantitySchema.default(1),
 });
 
 export type AddToCartInput = z.infer<typeof addToCartSchema>;
 
 export const updateCartItemSchema = z.object({
-  quantity: z.number().int().min(1),
+  quantity: cartQuantitySchema,
 });
 
 export type UpdateCartItemInput = z.infer<typeof updateCartItemSchema>;

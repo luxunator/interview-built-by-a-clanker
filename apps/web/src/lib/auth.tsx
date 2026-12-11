@@ -7,7 +7,8 @@ import {
   type ReactNode,
 } from "react";
 import type { User, AuthResponse } from "@acme/shared";
-import { api, ApiError } from "./api";
+import { api, ApiError, UNAUTHORIZED_EVENT } from "./api";
+import { queryClient } from "./queryClient";
 
 interface AuthContextType {
   user: User | null;
@@ -32,27 +33,61 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    let cancelled = false;
     api
       .get<User>("/auth/me")
       .then((u) => {
+        if (cancelled) return;
         setUser(u);
       })
       .catch((err) => {
-        if (err instanceof ApiError && err.status === 401) {
+        if (cancelled) return;
+        if (err instanceof ApiError && (err.status === 401 || err.status === 404)) {
           localStorage.removeItem("auth_token");
           setToken(null);
         }
       })
-      .finally(() => setIsLoading(false));
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [token]);
 
+  useEffect(() => {
+    const onUnauthorized = () => {
+      // Ignore the event if a newer sign-in already replaced the rejected token.
+      if (localStorage.getItem("auth_token")) return;
+      queryClient.clear();
+      setToken(null);
+      setUser(null);
+    };
+    window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+  }, []);
+
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== "auth_token") return;
+      queryClient.clear();
+      setUser(null);
+      setToken(e.newValue);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
   const login = useCallback((response: AuthResponse) => {
+    queryClient.clear();
     localStorage.setItem("auth_token", response.token);
     setToken(response.token);
     setUser(response.user);
   }, []);
 
   const logout = useCallback(() => {
+    localStorage.removeItem("auth_token");
+    queryClient.clear();
     setToken(null);
     setUser(null);
   }, []);

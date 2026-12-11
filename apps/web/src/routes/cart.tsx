@@ -14,7 +14,12 @@ function CartPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const { data: cart, isLoading } = useQuery({
+  const {
+    data: cart,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["cart"],
     queryFn: () => api.get<Cart>("/cart"),
     enabled: !!user,
@@ -61,6 +66,20 @@ function CartPage() {
     );
   }
 
+  if (isError) {
+    return (
+      <div role="alert" className="text-center py-16">
+        <p className="text-red-600 mb-4">Couldn't load your cart. Please try again.</p>
+        <button
+          onClick={() => refetch()}
+          className="text-indigo-600 hover:text-indigo-700 font-medium"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
   if (!cart || cart.items.length === 0) {
     return (
       <div className="text-center py-16">
@@ -83,6 +102,13 @@ function CartPage() {
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-8">Your Cart</h1>
+
+      {(updateQuantity.isError || removeItem.isError) && (
+        <p role="alert" className="mb-4 text-red-600 text-sm">
+          {(updateQuantity.error ?? removeItem.error)?.message ||
+            "Could not update your cart. Please try again."}
+        </p>
+      )}
 
       <div className="flex flex-col lg:flex-row gap-8">
         <div className="flex-1 space-y-4">
