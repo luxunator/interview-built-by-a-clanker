@@ -6,6 +6,7 @@ import { authRoutes } from "./routes/auth.js";
 import { cartRoutes } from "./routes/cart.js";
 import { favoriteRoutes } from "./routes/favorites.js";
 import { checkoutRoutes } from "./routes/checkout.js";
+import { orderRoutes } from "./routes/orders.js";
 
 export async function buildApp(options: { logger?: boolean } = {}) {
   const app = Fastify({ logger: options.logger ?? false });
@@ -22,6 +23,7 @@ export async function buildApp(options: { logger?: boolean } = {}) {
   await app.register(cartRoutes);
   await app.register(favoriteRoutes);
   await app.register(checkoutRoutes);
+  await app.register(orderRoutes);
 
   app.get("/health", async () => ({ status: "ok" }));
 

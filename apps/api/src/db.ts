@@ -479,6 +479,9 @@ export const db = {
       orders.set(order.id, order);
       return order;
     },
+    getById(id: string): Order | undefined {
+      return orders.get(id);
+    },
     getByUserId(userId: string): Order[] {
       return Array.from(orders.values()).filter((o) => o.userId === userId);
     },
