@@ -20,9 +20,11 @@ async function request<T>(
 ): Promise<T> {
   const token = getToken();
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
     ...((options.headers as Record<string, string>) ?? {}),
   };
+  if (options.body != null) {
+    headers["Content-Type"] = "application/json";
+  }
 
   if (token) {
     headers["Authorization"] = `Bearer ${token}`;
@@ -41,7 +43,9 @@ async function request<T>(
     );
   }
 
-  return response.json() as Promise<T>;
+  const text = await response.text();
+  if (response.status === 204 || !text) return undefined as T;
+  return JSON.parse(text) as T;
 }
 
 export const api = {
