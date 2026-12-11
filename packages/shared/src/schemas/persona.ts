@@ -38,14 +38,19 @@ export const personaSchema = z.object({
 
 export type Persona = z.infer<typeof personaSchema>;
 
+const filterPriceSchema = z.preprocess(
+  (value) => typeof value === "string" && value.trim() !== "" ? Number(value) : value,
+  z.number().finite()
+);
+
 export const personaFilterSchema = z.object({
   q: z.string().optional(),
   specialty: z
     .enum(["Engineering", "Design", "Data", "Security", "DevOps", "Product"])
     .optional(),
   tier: z.enum(["Starter", "Pro", "Enterprise"]).optional(),
-  minPrice: z.coerce.number().optional(),
-  maxPrice: z.coerce.number().optional(),
+  minPrice: filterPriceSchema.optional(),
+  maxPrice: filterPriceSchema.optional(),
   sort: z
     .enum(["price-asc", "price-desc", "rating-desc", "name-asc"])
     .optional(),
