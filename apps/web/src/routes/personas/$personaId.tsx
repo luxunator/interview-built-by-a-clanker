@@ -22,6 +22,7 @@ function PersonaDetailPage() {
   const { data: favoritesData } = useQuery({
     queryKey: ["favorites"],
     queryFn: () => api.get<{ favorites: Persona[] }>("/favorites"),
+    enabled: !!user,
   });
 
   const isFavorited = (favoritesData?.favorites ?? []).some(
