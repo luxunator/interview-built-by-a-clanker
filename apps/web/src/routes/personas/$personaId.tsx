@@ -14,7 +14,13 @@ function PersonaDetailPage() {
   const { personaId } = Route.useParams();
   const { user } = useAuth();
 
-  const { data: persona, isLoading } = useQuery({
+  const {
+    data: persona,
+    isLoading,
+    isError,
+    error: personaError,
+    refetch,
+  } = useQuery({
     queryKey: ["persona", personaId],
     queryFn: () => api.get<Persona>(`/personas/${personaId}`),
   });
@@ -53,6 +59,23 @@ function PersonaDetailPage() {
         <div className="h-8 bg-gray-200 rounded w-1/3 mb-4" />
         <div className="h-4 bg-gray-200 rounded w-2/3 mb-8" />
         <div className="h-64 bg-gray-200 rounded" />
+      </div>
+    );
+  }
+
+  if (
+    isError &&
+    (personaError as { status?: number } | null)?.status !== 404
+  ) {
+    return (
+      <div role="alert" className="text-center py-16">
+        <p className="text-red-600 mb-4">Couldn't load this persona. Please try again.</p>
+        <button
+          onClick={() => refetch()}
+          className="text-indigo-600 hover:text-indigo-700 font-medium"
+        >
+          Retry
+        </button>
       </div>
     );
   }

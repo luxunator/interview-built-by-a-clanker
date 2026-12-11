@@ -17,7 +17,12 @@ function CheckoutPage() {
   const [email, setEmail] = useState("");
   const [order, setOrder] = useState<Order | null>(null);
 
-  const { data: cart, isLoading } = useQuery({
+  const {
+    data: cart,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["cart"],
     queryFn: () => api.get<Cart>("/cart"),
     enabled: !!user,
@@ -76,6 +81,20 @@ function CheckoutPage() {
 
   if (isLoading) {
     return <div className="animate-pulse h-96 bg-gray-100 rounded-xl" />;
+  }
+
+  if (isError) {
+    return (
+      <div role="alert" className="text-center py-16">
+        <p className="text-red-600 mb-4">Couldn't load your cart. Please try again.</p>
+        <button
+          onClick={() => refetch()}
+          className="text-indigo-600 hover:text-indigo-700 font-medium"
+        >
+          Retry
+        </button>
+      </div>
+    );
   }
 
   if (!cart || cart.items.length === 0) {
