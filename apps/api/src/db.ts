@@ -1,4 +1,4 @@
-import type { Persona, User, CartItem, Order } from "@acme/shared";
+import { MAX_CART_QUANTITY, type Persona, type User, type CartItem, type Order } from "@acme/shared";
 
 interface StoredUser extends User {
   passwordHash: string;
@@ -412,13 +412,16 @@ export const db = {
     getById(id: string): CartEntry | undefined {
       return cartItems.get(id);
     },
-    add(userId: string, personaId: string, quantity: number): CartEntry {
+    add(userId: string, personaId: string, quantity: number): CartEntry | undefined {
       const existing = Array.from(cartItems.values()).find(
         (item) => item.userId === userId && item.personaId === personaId
       );
 
+      const nextQuantity = (existing?.quantity ?? 0) + quantity;
+      if (nextQuantity > MAX_CART_QUANTITY) return undefined;
+
       if (existing) {
-        existing.quantity += quantity;
+        existing.quantity = nextQuantity;
         cartItems.set(existing.id, existing);
         return existing;
       }

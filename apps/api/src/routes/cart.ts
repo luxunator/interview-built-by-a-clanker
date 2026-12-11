@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { addToCartSchema, updateCartItemSchema, type Cart, type CartItem } from "@acme/shared";
+import { MAX_CART_QUANTITY, addToCartSchema, updateCartItemSchema, type Cart, type CartItem } from "@acme/shared";
 import { db } from "../db.js";
 import { authenticate } from "../middleware/auth.js";
 
@@ -47,7 +47,9 @@ export async function cartRoutes(app: FastifyInstance) {
       return reply.status(404).send({ error: "Persona not found" });
     }
 
-    db.cart.add(userId, personaId, quantity);
+    if (!db.cart.add(userId, personaId, quantity)) {
+      return reply.status(400).send({ error: `Cart item quantity cannot exceed ${MAX_CART_QUANTITY}` });
+    }
     return enrichCartItems(userId);
   });
 
