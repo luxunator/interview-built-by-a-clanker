@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "~/lib/api";
 import { useAuth } from "~/lib/auth";
 import { queryClient } from "~/lib/queryClient";
@@ -28,11 +28,16 @@ function CheckoutPage() {
     enabled: !!user,
   });
 
+  const submitting = useRef(false);
+
   const checkout = useMutation({
     mutationFn: () => api.post<Order>("/checkout", { name, email }),
     onSuccess: (data) => {
       setOrder(data);
       queryClient.invalidateQueries({ queryKey: ["cart"] });
+    },
+    onSettled: () => {
+      submitting.current = false;
     },
   });
 
@@ -143,6 +148,8 @@ function CheckoutPage() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          if (submitting.current || checkout.isPending) return;
+          submitting.current = true;
           checkout.mutate();
         }}
         className="bg-white rounded-xl border border-gray-200 p-6"
