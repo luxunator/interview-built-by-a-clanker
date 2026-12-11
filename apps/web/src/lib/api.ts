@@ -33,6 +33,8 @@ function errorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
+export const UNAUTHORIZED_EVENT = "auth:unauthorized";
+
 function getToken(): string | null {
   return localStorage.getItem("auth_token");
 }
@@ -57,6 +59,19 @@ async function request<T>(
     ...options,
     headers,
   });
+
+  if (
+    response.status === 401 &&
+    token &&
+    path !== "/auth/login" &&
+    path !== "/auth/register"
+  ) {
+    // The session is dead. Only drop the token this request used, never a newer one.
+    if (getToken() === token) {
+      localStorage.removeItem("auth_token");
+    }
+    window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+  }
 
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));

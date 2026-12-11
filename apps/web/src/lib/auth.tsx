@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import type { User, AuthResponse } from "@acme/shared";
-import { api, ApiError } from "./api";
+import { api, ApiError, UNAUTHORIZED_EVENT } from "./api";
 import { queryClient } from "./queryClient";
 
 interface AuthContextType {
@@ -54,6 +54,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, [token]);
+
+  useEffect(() => {
+    const onUnauthorized = () => {
+      // Ignore the event if a newer sign-in already replaced the rejected token.
+      if (localStorage.getItem("auth_token")) return;
+      queryClient.clear();
+      setToken(null);
+      setUser(null);
+    };
+    window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+  }, []);
 
   const login = useCallback((response: AuthResponse) => {
     queryClient.clear();
