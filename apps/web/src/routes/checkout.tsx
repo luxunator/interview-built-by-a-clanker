@@ -10,12 +10,44 @@ export const Route = createFileRoute("/checkout")({
   component: CheckoutPage,
 });
 
+const LAST_ORDER_KEY = "last_order";
+
+function readLastOrder(userId: string | undefined): Order | null {
+  try {
+    const raw = sessionStorage.getItem(LAST_ORDER_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as Order;
+    return saved && saved.userId === userId ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveLastOrder(order: Order) {
+  try {
+    sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order));
+  } catch {
+    // storage unavailable: the confirmation just won't survive a reload
+  }
+}
+
+function clearLastOrder() {
+  try {
+    sessionStorage.removeItem(LAST_ORDER_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 function CheckoutPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [order, setOrder] = useState<Order | null>(null);
+  // The signed-in user is restored asynchronously after a reload, so the saved
+  // order is looked up on render rather than captured in initial state.
+  const confirmedOrder = order ?? (user ? readLastOrder(user.id) : null);
 
   const {
     data: cart,
@@ -33,6 +65,7 @@ function CheckoutPage() {
   const checkout = useMutation({
     mutationFn: () => api.post<Order>("/checkout", { name, email }),
     onSuccess: (data) => {
+      saveLastOrder(data);
       setOrder(data);
       queryClient.invalidateQueries({ queryKey: ["cart"] });
     },
@@ -57,7 +90,7 @@ function CheckoutPage() {
     );
   }
 
-  if (order) {
+  if (confirmedOrder) {
     return (
       <div className="max-w-lg mx-auto text-center py-16">
         <div className="text-5xl mb-4">🎉</div>
@@ -65,17 +98,18 @@ function CheckoutPage() {
           Order Confirmed!
         </h2>
         <p className="text-gray-600 mb-2">
-          Order ID: <span className="font-mono">{order.id}</span>
+          Order ID: <span className="font-mono">{confirmedOrder.id}</span>
         </p>
         <p className="text-gray-600 mb-6">
-          Total: <span className="font-bold">${order.total.toFixed(2)}</span>
+          Total: <span className="font-bold">${confirmedOrder.total.toFixed(2)}</span>
         </p>
         <p className="text-gray-500 mb-8">
           Your agentic personas are being deployed to your workspace. You'll
-          receive a confirmation email at {order.customerEmail}.
+          receive a confirmation email at {confirmedOrder.customerEmail}.
         </p>
         <Link
           to="/"
+          onClick={clearLastOrder}
           className="bg-indigo-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-indigo-700 transition-colors"
         >
           Continue Shopping
