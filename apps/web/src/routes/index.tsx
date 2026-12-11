@@ -40,7 +40,7 @@ function BrowsePage() {
   if (search.sort) queryString.set("sort", search.sort);
   const qs = queryString.toString();
 
-  const { data: personas = [], isLoading } = useQuery({
+  const { data: personas = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["personas", qs],
     queryFn: () => api.get<Persona[]>(`/personas${qs ? `?${qs}` : ""}`),
     placeholderData: keepPreviousData,
@@ -102,6 +102,18 @@ function BrowsePage() {
                   <div className="h-4 bg-gray-200 rounded w-1/2" />
                 </div>
               ))}
+            </div>
+          ) : isError ? (
+            <div className="text-center py-16">
+              <p role="alert" className="text-gray-500 text-lg">
+                Could not load personas.
+              </p>
+              <button
+                onClick={() => void refetch()}
+                className="mt-4 text-indigo-600 hover:text-indigo-700 font-medium"
+              >
+                Retry
+              </button>
             </div>
           ) : personas.length === 0 ? (
             <div className="text-center py-16">
