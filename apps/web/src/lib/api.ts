@@ -10,6 +10,29 @@ class ApiError extends Error {
   }
 }
 
+function errorMessage(error: unknown, fallback: string): string {
+  if (typeof error === "string" && error) return error;
+  if (error && typeof error === "object") {
+    const { formErrors, fieldErrors } = error as {
+      formErrors?: unknown;
+      fieldErrors?: unknown;
+    };
+    const parts: string[] = [];
+    if (Array.isArray(formErrors)) {
+      parts.push(...formErrors.filter((m): m is string => typeof m === "string"));
+    }
+    if (fieldErrors && typeof fieldErrors === "object") {
+      for (const [field, msgs] of Object.entries(fieldErrors)) {
+        if (Array.isArray(msgs) && msgs.length) {
+          parts.push(`${field}: ${msgs.join(", ")}`);
+        }
+      }
+    }
+    if (parts.length) return parts.join("; ");
+  }
+  return fallback;
+}
+
 function getToken(): string | null {
   return localStorage.getItem("auth_token");
 }
@@ -39,7 +62,7 @@ async function request<T>(
     const body = await response.json().catch(() => ({}));
     throw new ApiError(
       response.status,
-      body.error ?? `Request failed: ${response.status}`,
+      errorMessage(body.error, `Request failed: ${response.status}`),
     );
   }
 
