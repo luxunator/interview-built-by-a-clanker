@@ -19,15 +19,14 @@ function PersonaDetailPage() {
     queryFn: () => api.get<Persona>(`/personas/${personaId}`),
   });
 
-  const { data: favorites = [] } = useQuery({
+  const { data: favoritesData } = useQuery({
     queryKey: ["favorites"],
-    queryFn: async () => {
-      const res = await api.get<{ favorites: Persona[] }>("/favorites");
-      return res.favorites.map((p) => p.id);
-    },
+    queryFn: () => api.get<{ favorites: Persona[] }>("/favorites"),
   });
 
-  const isFavorited = favorites.includes(personaId);
+  const isFavorited = (favoritesData?.favorites ?? []).some(
+    (p) => p.id === personaId,
+  );
 
   const addToCart = useMutation({
     mutationFn: () =>
