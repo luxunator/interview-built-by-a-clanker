@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "~/lib/api";
 import type { Persona } from "@acme/shared";
 import { PersonaCard } from "~/components/PersonaCard";
@@ -38,13 +38,12 @@ function BrowsePage() {
   if (search.minPrice) queryString.set("minPrice", String(search.minPrice));
   if (search.maxPrice) queryString.set("maxPrice", String(search.maxPrice));
   if (search.sort) queryString.set("sort", search.sort);
+  const qs = queryString.toString();
 
   const { data: personas = [], isLoading } = useQuery({
-    queryKey: ["personas"],
-    queryFn: () => {
-      const qs = queryString.toString();
-      return api.get<Persona[]>(`/personas${qs ? `?${qs}` : ""}`);
-    },
+    queryKey: ["personas", qs],
+    queryFn: () => api.get<Persona[]>(`/personas${qs ? `?${qs}` : ""}`),
+    placeholderData: keepPreviousData,
   });
 
   const updateSearch = (updates: Partial<SearchParams>) => {
