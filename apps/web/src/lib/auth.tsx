@@ -67,6 +67,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
   }, []);
 
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== "auth_token") return;
+      queryClient.clear();
+      setUser(null);
+      setToken(e.newValue);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
   const login = useCallback((response: AuthResponse) => {
     queryClient.clear();
     localStorage.setItem("auth_token", response.token);
