@@ -5,6 +5,7 @@ import { db } from "../db.js";
 import { authenticate } from "../middleware/auth.js";
 
 let userCounter = 0;
+const usernames = new Set<string>(); // lower-cased
 
 function hashPassword(password: string): string {
   const salt = randomBytes(16);
@@ -38,6 +39,11 @@ export async function authRoutes(app: FastifyInstance) {
       return reply.status(409).send({ error: "Email already registered" });
     }
 
+    const usernameKey = username.toLowerCase();
+    if (usernames.has(usernameKey)) {
+      return reply.status(409).send({ error: "Username already taken" });
+    }
+
     const id = `user-${++userCounter}`;
     const user = db.users.create({
       id,
@@ -45,6 +51,7 @@ export async function authRoutes(app: FastifyInstance) {
       email,
       passwordHash: hashPassword(password),
     });
+    usernames.add(usernameKey);
 
     const token = app.jwt.sign({ id: user.id, email: user.email });
     const response: AuthResponse = {
