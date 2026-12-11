@@ -169,7 +169,7 @@ function CheckoutPage() {
         </div>
 
         {checkout.error && (
-          <p className="mt-4 text-red-600 text-sm">
+          <p role="alert" className="mt-4 text-red-600 text-sm">
             {checkout.error.message}
           </p>
         )}

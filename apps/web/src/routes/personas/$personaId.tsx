@@ -193,6 +193,13 @@ function PersonaDetailPage() {
               </div>
             )}
 
+            {user && (addToCart.isError || toggleFavorite.isError) && (
+              <p role="alert" className="mt-4 text-red-600 text-sm">
+                {(addToCart.error ?? toggleFavorite.error)?.message ||
+                  "Something went wrong. Please try again."}
+              </p>
+            )}
+
             {!user && (
               <p className="text-gray-500 text-sm">
                 <Link to="/login" className="text-indigo-600 hover:text-indigo-700">

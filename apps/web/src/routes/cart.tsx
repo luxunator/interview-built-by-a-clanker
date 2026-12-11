@@ -84,6 +84,13 @@ function CartPage() {
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-8">Your Cart</h1>
 
+      {(updateQuantity.isError || removeItem.isError) && (
+        <p role="alert" className="mb-4 text-red-600 text-sm">
+          {(updateQuantity.error ?? removeItem.error)?.message ||
+            "Could not update your cart. Please try again."}
+        </p>
+      )}
+
       <div className="flex flex-col lg:flex-row gap-8">
         <div className="flex-1 space-y-4">
           {cart.items.map((item) => (

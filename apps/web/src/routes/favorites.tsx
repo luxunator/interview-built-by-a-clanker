@@ -62,6 +62,13 @@ function FavoritesPage() {
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-8">Your Favorites</h1>
 
+      {removeFavorite.isError && (
+        <p role="alert" className="mb-4 text-red-600 text-sm">
+          {removeFavorite.error?.message ||
+            "Could not remove favorite. Please try again."}
+        </p>
+      )}
+
       {favorites.length === 0 ? (
         <div className="text-center py-16">
           <p className="text-gray-500 text-lg mb-4">
